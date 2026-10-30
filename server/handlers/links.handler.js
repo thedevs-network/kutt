@@ -103,10 +103,12 @@ async function create(req, res) {
   let domain = null;
   let domain_id = null;
   if (req.body.domain) {
-    domain = await query.domain.find({
-      address: domain_address,
-    });
-    if (!domain || domain.user_id !== req.user.id) {
+    // domains in OTHER_AVAILABLE_DOMAINS are open to every user unless banned, other domains only to their owner
+    const isShared = utils.getOtherAvailableDomains().includes(domain_address);
+    domain = isShared
+      ? await query.domain.addAvailable(domain_address)
+      : await query.domain.find({ address: domain_address });
+    if (!domain || (isShared ? domain.banned : domain.user_id !== req.user.id)) {
       throw new CustomError("You can't use this domain.", 400);
     }
     domain_id = domain.id;
