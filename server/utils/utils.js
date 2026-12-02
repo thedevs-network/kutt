@@ -82,12 +82,13 @@ function addProtocol(url) {
 
 function getSiteURL() {
   const protocol = !env.isDev ? "https://" : "http://";
-  return `${protocol}${env.DEFAULT_DOMAIN}`;
+  return `${protocol}${env.DEFAULT_DOMAIN}${env.BASE_PATH}`;
 }
 
 function getShortURL(address, domain) {
   const protocol = (env.CUSTOM_DOMAIN_USE_HTTPS || !domain) && !env.isDev ? "https://" : "http://";
-  const link = `${domain || env.DEFAULT_DOMAIN}/${address}`;
+  const path = env.SHORT_URLS_INCLUDE_PATH ? env.BASE_PATH : "";
+  const link = `${domain || env.DEFAULT_DOMAIN}${path}/${address}`;
   const url = `${protocol}${link}`;
   return { address, link, url };
 }
@@ -197,6 +198,10 @@ const preservedURLs = [
   "libs",
   "pricing"
 ];
+
+function getPath(path) {
+  return `${env.BASE_PATH}${path}`;
+}
 
 function parseBooleanQuery(query) {
   if (query === "true" || query === true) return true;
@@ -467,6 +472,7 @@ module.exports = {
   parseDatetime,
   parseTimestamps,
   preservedURLs,
+  getPath,
   registerHandlebarsHelpers,
   removeWww,
   sanitize,
