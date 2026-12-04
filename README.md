@@ -103,6 +103,8 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `PORT` |  The port to start the app on | `3000` | `8888` |
 | `SITE_NAME` |  Name of the website | `Kutt` | `Your Site` |
 | `DEFAULT_DOMAIN` |  The domain address that this app runs on | `localhost:3000` | `yoursite.com` |
+| `BASE_PATH` | The path prefix the app is served under (e.g. behind a reverse proxy that shares the domain with other apps). Leading/trailing slashes are normalized; anything other than a plain path fails at startup. If you override views in `custom/views`, prefix their links with `{{base_path}}`. | (empty) | `/url-shortener` |
+| `SHORT_URLS_INCLUDE_PATH` | Whether short links include `BASE_PATH` (`yoursite.com/url-shortener/abc123`). If `false` and `BASE_PATH` is set, short links stay at the domain root (`yoursite.com/abc123`), so your proxy must route root-level paths to this app as well as `BASE_PATH`. | `false` | `true` |
 | `LINK_LENGTH` | The length of of shortened address | `6` | `5` |
 | `LINK_CUSTOM_ALPHABET` | Alphabet used to generate custom addresses. Default value omits o, O, 0, i, I, l, 1, and j to avoid confusion when reading the URL. | (abcd..789) | `abcABC^&*()@` |
 | `DISALLOW_REGISTRATION` | Disable registration. Note that if `MAIL_ENABLED` is set to false, then the registration would still be disabled since it relies on emails to sign up users. | `true` | `false` |
