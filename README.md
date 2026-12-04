@@ -85,6 +85,10 @@ Various docker-compose configurations are available. Use `docker compose -f <fil
 
 Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r/kutt/kutt).
 
+To deploy Kutt on your own server with [Appdonia](https://appdonia.com):
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/kutt)
+
 ## API
 
 [View API documentation →](https://docs.kutt.to)
