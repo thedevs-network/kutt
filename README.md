@@ -85,6 +85,10 @@ Various docker-compose configurations are available. Use `docker compose -f <fil
 
 Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r/kutt/kutt).
 
+To deploy Kutt on a VPS with [NodeRings](https://noderings.com):
+
+[![Deploy on NodeRings](https://noderings.com/badges/deploy-on-noderings.svg)](https://noderings.com/deploy/kutt)
+
 ## API
 
 [View API documentation →](https://docs.kutt.to)
