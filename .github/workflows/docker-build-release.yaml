@@ -1,7 +1,7 @@
 name: docker-build-release
 
 env:
-  dockerhub_repository: "kofl007/kutt"
+  dockerhub_repository: "kutt/kutt"
   base_image: "node:22-alpine"
 
 on:
