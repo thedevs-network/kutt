@@ -1,7 +1,7 @@
 name: docker-build-latest
 
 env:
-  dockerhub_repository: "kutt/kutt"
+  dockerhub_repository: "kofl007/kutt"
   dockerhub_tag: "main"
   base_image: "node:22-alpine"
 
