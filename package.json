@@ -1,6 +1,6 @@
 {
   "name": "kutt",
-  "version": "3.2.6",
+  "version": "3.2.7",
   "description": "Modern URL shortener.",
   "main": "./server/server.js",
   "scripts": {
