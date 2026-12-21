@@ -18,9 +18,19 @@ async function homepage(req, res) {
   });
 }
 
+// skip the login page when OIDC is the only way to log in,
+// except right after logging out, so the provider doesn't log the user straight back in
+const oidcAutoLogin = env.OIDC_ENABLED && env.OIDC_AUTO_LOGIN && env.DISALLOW_LOGIN_FORM;
+const LOGGED_OUT_COOKIE = "logged_out";
+
 async function login(req, res) {
   if (req.user) {
     res.redirect("/");
+    return;
+  }
+
+  if (oidcAutoLogin && !req.cookies?.[LOGGED_OUT_COOKIE]) {
+    res.redirect("/login/oidc");
     return;
   }
   
@@ -31,6 +41,14 @@ async function login(req, res) {
 
 function logout(req, res) {
   utils.deleteCurrentToken(res);
+  if (oidcAutoLogin) {
+    res.cookie(LOGGED_OUT_COOKIE, "1", {
+      maxAge: 1000 * 60, // one minute
+      httpOnly: true,
+      secure: env.isProd,
+      sameSite: "Lax"
+    });
+  }
   res.render("logout", {
     title: "Logging out.."
   });
