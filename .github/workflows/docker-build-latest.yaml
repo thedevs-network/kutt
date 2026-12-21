@@ -3,11 +3,19 @@ name: docker-build-latest
 env:
   dockerhub_repository: "kutt/kutt"
   dockerhub_tag: "main"
+  base_image: "node:22-alpine"
 
 on:
   push:
     branches:
       - main
+  schedule:
+    # Daily check; rebuilds only if the Node base image has changed
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   dockerhub-build-push:
@@ -15,30 +23,49 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
       -
         name: Set up QEMU
-        uses: docker/setup-qemu-action@v1
+        uses: docker/setup-qemu-action@v3
       -
         name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v1
+        uses: docker/setup-buildx-action@v3
+      -
+        name: Check if base image changed
+        id: base
+        run: |
+          NEW=$(docker buildx imagetools inspect "${{ env.base_image }}" --format '{{json .Manifest}}' | jq -r .digest)
+          OLD=$(docker buildx imagetools inspect "${{ env.dockerhub_repository }}:${{ env.dockerhub_tag }}" \
+                --format '{{ index (index .Image "linux/amd64").Config.Labels "org.kutt.base-digest" }}' 2>/dev/null || true)
+          echo "Base image digest: $NEW"
+          echo "Digest of last build: ${OLD:-none}"
+          echo "digest=$NEW" >> "$GITHUB_OUTPUT"
+          if [ "$NEW" != "$OLD" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       -
         name: Login to DockerHub
-        uses: docker/login-action@v1 
+        if: github.event_name != 'schedule' || steps.base.outputs.changed == 'true'
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       -
         name: Build and push
-        uses: docker/build-push-action@v2
+        if: github.event_name != 'schedule' || steps.base.outputs.changed == 'true'
+        uses: docker/build-push-action@v6
         with:
           platforms: linux/amd64,linux/arm64
           context: .
           push: true
+          pull: true
+          no-cache: true
           tags: ${{ env.dockerhub_repository }}:${{ env.dockerhub_tag }}
+          labels: org.kutt.base-digest=${{ steps.base.outputs.digest }}
       -
         name: Update repo description
-        uses: peter-evans/dockerhub-description@v2
+        if: github.event_name == 'push'
+        uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
