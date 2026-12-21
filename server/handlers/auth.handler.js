@@ -1,4 +1,4 @@
-const { differenceInDays, addMinutes } = require("date-fns");
+const { differenceInDays, addMinutes, addDays } = require("date-fns");
 const { nanoid } = require("nanoid");
 const passport = require("passport");
 const { randomUUID } = require("node:crypto");
@@ -70,9 +70,12 @@ function authenticate(type, error, isStrict, redirect) {
         if (info?.exp && req.isHTML && redirect === "page") {
           const diff = Math.abs(differenceInDays(new Date(info.exp * 1000), new Date()));
           if (diff < 6) {
-            const token = utils.signToken(user);
+            const token = utils.signToken(user, info.oidc_session);
             utils.deleteCurrentToken(res);
             utils.setToken(res, token);
+            if (info.oidc_session) {
+              query.oidcSession.extend(info.oidc_session, addDays(new Date(), 7)).catch(() => {});
+            }
           }
         }
       }
@@ -141,7 +144,7 @@ async function createAdminUser(req, res) {
 }
 
 function login(req, res) {
-  const token = utils.signToken(req.user);
+  const token = utils.signToken(req.user, req.oidcSession);
 
   if (req.isHTML) {
     utils.setToken(res, token);

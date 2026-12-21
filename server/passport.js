@@ -5,6 +5,7 @@ const passport = require("passport");
 const bcrypt = require("bcryptjs");
 
 const query = require("./queries");
+const oidc = require("./oidc");
 const env = require("./env");
 const utils = require("./utils")
 
@@ -23,6 +24,10 @@ passport.use(
       }
       const user = await query.user.find({ id: payload.sub });
       if (!user) return done(null, false);
+      // tokens from an OIDC sign-in end with that session (logout or back-channel logout)
+      if (payload.oidc_session && !(await oidc.isSessionActive(payload.oidc_session))) {
+        return done(null, false);
+      }
       return done(null, user, payload);
     } catch (err) {
       return done(err);
@@ -93,6 +98,7 @@ if (env.OIDC_ENABLED) {
       redirect_uris: [utils.getSiteURL() + "/login/oidc"],
       response_types: ["code"]
     });
+    oidc.setClient(issuer, client);
   
     passport.use(
       "oidc",
@@ -111,7 +117,10 @@ if (env.OIDC_ENABLED) {
             const existingUser = await query.user.find({ email });
   
             // Existing user.
-            if (existingUser) return done(null, existingUser);
+            if (existingUser) {
+              req.oidcSession = await oidc.createSession(existingUser, tokenset);
+              return done(null, existingUser);
+            }
   
             // New user.
             // Generate a random password which is not supposed to be used directly.
@@ -126,6 +135,7 @@ if (env.OIDC_ENABLED) {
               verification_token: null,
               verification_expires: null,
             });
+            req.oidcSession = await oidc.createSession(updatedUser, tokenset);
             return done(null, updatedUser);
   
           } catch (err) {

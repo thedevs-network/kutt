@@ -5,6 +5,7 @@ const renders = require("../handlers/renders.handler");
 const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const auth = require("../handlers/auth.handler");
+const oidc = require("../oidc");
 const env = require("../env");
 
 const router = Router();
@@ -32,6 +33,12 @@ router.get(
   asyncHandler(auth.jwtLoosePage),
   asyncHandler(auth.oidc),
   asyncHandler(auth.login)
+);
+
+router.post(
+  "/login/oidc/backchannel-logout",
+  auth.featureAccess([env.OIDC_ENABLED, env.OIDC_BACKCHANNEL_LOGOUT]),
+  asyncHandler(oidc.backchannelLogout)
 );
 
 router.get(
