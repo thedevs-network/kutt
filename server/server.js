@@ -50,11 +50,6 @@ if (env.OIDC_ENABLED) {
   }));
 }
 
-// serve static
-app.use("/images", express.static("custom/images"));
-app.use("/css", express.static("custom/css", { extensions: ["css"] }));
-app.use(express.static("static"));
-
 app.use(passport.initialize());
 app.use(locals.isHTML);
 app.use(locals.config);
@@ -68,18 +63,35 @@ app.set("views", [
 ]);
 utils.registerHandlebarsHelpers();
 
+// everything except root-level short links is served under BASE_PATH
+const router = express.Router();
+
+// serve static
+router.use("/images", express.static("custom/images"));
+router.use("/css", express.static("custom/css", { extensions: ["css"] }));
+router.use(express.static("static"));
+
 // if is custom domain, redirect to the set homepage
-app.use(asyncHandler(links.redirectCustomDomainHomepage));
+router.use(asyncHandler(links.redirectCustomDomainHomepage));
 
 // render html pages
-app.use("/", routes.render);
+router.use("/", routes.render);
 
 // handle api requests
-app.use("/api/v2", routes.api);
-app.use("/api", routes.api);
+router.use("/api/v2", routes.api);
+router.use("/api", routes.api);
 
-// finally, redirect the short link to the target
-app.get("/:id", asyncHandler(links.redirect));
+// redirect the short link to the target, under BASE_PATH if SHORT_URLS_INCLUDE_PATH is set
+if (env.SHORT_URLS_INCLUDE_PATH) {
+  router.get("/:id", asyncHandler(links.redirect));
+}
+
+app.use(env.BASE_PATH || "/", router);
+
+// otherwise short links live at the root of the domain
+if (!env.SHORT_URLS_INCLUDE_PATH) {
+  app.get("/:id", asyncHandler(links.redirect));
+}
 
 // 404 pages that don't exist
 app.get("*", renders.notFound);
@@ -88,5 +100,5 @@ app.get("*", renders.notFound);
 app.use(helpers.error);
   
 app.listen(env.PORT, () => {
-  console.log(`> Ready on http://localhost:${env.PORT}`);
+  console.log(`> Ready on http://localhost:${env.PORT}${env.BASE_PATH}`);
 });

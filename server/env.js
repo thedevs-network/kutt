@@ -1,6 +1,18 @@
 require("dotenv").config();
-const { cleanEnv, num, str, bool } = require("envalid");
+const { cleanEnv, num, str, bool, makeValidator, EnvError } = require("envalid");
 const { readFileSync } = require("node:fs");
+
+// normalize a URL path to "" or "/path" (leading slash, no trailing slash)
+// and reject anything that isn't a plain path: query, hash, dot segments,
+// characters that need encoding, or an embedded URL like "http://..."
+const urlPath = makeValidator(x => {
+  const path = x.replace(/\/+$/, "").replace(/^(?=[^/])/, "/");
+  const { pathname, search, hash } = new URL(path || "/", "http://localhost");
+  if (pathname !== (path || "/") || search || hash || path.includes("//")) {
+    throw new EnvError(`must be a plain URL path such as /url-shortener, got "${x}"`);
+  }
+  return path;
+});
 
 const supportedDBClients = [
   "pg",
@@ -74,6 +86,8 @@ const spec = {
   REPORT_EMAIL: str({ default: "" }),
   CONTACT_EMAIL: str({ default: "" }),
   NODE_APP_INSTANCE: num({ default: 0 }),
+  BASE_PATH: urlPath({ default: "" }),
+  SHORT_URLS_INCLUDE_PATH: bool({ default: false }),
 };
 
 for (const key in spec) {
