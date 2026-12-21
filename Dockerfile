@@ -1,5 +1,5 @@
 # specify node.js image
-FROM node:22-alpine
+FROM node:24-alpine
 
 # use production node environment by default
 ENV NODE_ENV=production
