@@ -33,6 +33,18 @@ async function remove(match) {
   return knex("oidc_sessions").where(match).delete();
 }
 
+// the session with this sid, and sign-ins of the same sub whose ID token had no sid
+async function removeBySid(sid, sub) {
+  return knex("oidc_sessions")
+    .where("sid", sid)
+    .modify(builder => {
+      if (sub) {
+        builder.orWhere(sessions => sessions.where("sub", sub).whereNull("sid"));
+      }
+    })
+    .delete();
+}
+
 async function removeExpired() {
   return knex("oidc_sessions")
     .where("expires_at", "<", utils.dateToUTC(new Date()))
@@ -44,5 +56,6 @@ module.exports = {
   extend,
   find,
   remove,
+  removeBySid,
   removeExpired
 };

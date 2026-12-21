@@ -1,6 +1,6 @@
 const query = require("../queries");
 const utils = require("../utils");
-const oidc = require("../oidc");
+const oidc = require("../utils/oidc");
 const env = require("../env");
 
 /** 
@@ -31,8 +31,11 @@ async function login(req, res) {
 }
 
 async function logout(req, res) {
-  const providerLogoutURL = await oidc.endSession(req.cookies?.token);
   utils.deleteCurrentToken(res);
+  const providerLogoutURL = await oidc.endSession(req.cookies?.token).catch(error => {
+    console.error("OIDC: could not end the session:", error.message);
+    return null;
+  });
   if (providerLogoutURL) {
     res.redirect(providerLogoutURL);
     return;

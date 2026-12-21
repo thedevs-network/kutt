@@ -1,22 +1,20 @@
-// OIDC logout support:
+// OIDC logout support, see "OIDC logout" in the README:
 // - RP-Initiated Logout 1.0: logging out of kutt also ends the session at the provider
 // - Back-Channel Logout 1.0: the provider tells kutt when a session ended there
-// https://openid.net/specs/openid-connect-rpinitiated-1_0.html
-// https://openid.net/specs/openid-connect-backchannel-1_0.html
 
 const { createRemoteJWKSet, jwtVerify } = require("jose");
-const { addDays } = require("date-fns");
 const { randomUUID } = require("node:crypto");
+const { addDays } = require("date-fns");
 const JWT = require("jsonwebtoken");
 
-const query = require("./queries");
-const env = require("./env");
+const query = require("../queries");
+const env = require("../env");
 
 const BACKCHANNEL_LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout";
 
-// sign-ins are only tracked when one of the logout features is enabled,
-// otherwise kutt behaves exactly as before
-const sessionsEnabled = env.OIDC_ENABLED && (env.OIDC_LOGOUT_FROM_PROVIDER || env.OIDC_BACKCHANNEL_LOGOUT);
+// sign-ins are only tracked when one of the logout features is enabled
+const sessionsEnabled =
+  env.OIDC_ENABLED && (env.OIDC_LOGOUT_FROM_PROVIDER || env.OIDC_BACKCHANNEL_LOGOUT);
 
 const state = {
   issuer: null,
@@ -30,11 +28,15 @@ function setClient(issuer, client) {
   state.client = client;
 
   if (env.OIDC_BACKCHANNEL_LOGOUT && issuer.metadata.backchannel_logout_supported !== true) {
-    console.warn("OIDC: the provider does not announce backchannel_logout_supported, back-channel logout may not work.");
+    console.warn("OIDC: the provider doesn't announce back-channel logout support.");
   }
   if (env.OIDC_LOGOUT_FROM_PROVIDER && !issuer.metadata.end_session_endpoint) {
-    console.warn("OIDC: the provider has no end_session_endpoint, users are only logged out of kutt.");
+    console.warn("OIDC: the provider has no end_session_endpoint, logout only applies to kutt.");
   }
+}
+
+function isReady() {
+  return !!state.client;
 }
 
 // called after a successful OIDC sign-in, returns the id that goes into kutt's JWT
@@ -55,8 +57,20 @@ async function createSession(user, tokenset) {
   return session_id;
 }
 
+// the OIDC session of the request's current token, if it belongs to this user
+// used to keep the session when a new token is signed for the same user
+function currentSession(req, user) {
+  try {
+    const payload = JWT.verify(req.cookies?.token, env.JWT_SECRET);
+    return payload.sub === user.id ? payload.oidc_session : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // a JWT that belongs to an OIDC sign-in is only valid while that session exists
 async function isSessionActive(session_id) {
+  if (!sessionsEnabled) return true;
   const session = await query.oidcSession.find(session_id);
   return !!session;
 }
@@ -86,6 +100,10 @@ async function endSession(token) {
     return null;
   }
 
+  // banned or unverified users are sent to /logout too, only end kutt's session for them
+  const user = await query.user.find({ id: session.user_id });
+  if (!user || user.banned || !user.verified) return null;
+
   return state.client.endSessionUrl({
     id_token_hint: session.id_token || undefined,
     post_logout_redirect_uri: env.OIDC_POST_LOGOUT_REDIRECT_URI || undefined
@@ -93,9 +111,6 @@ async function endSession(token) {
 }
 
 async function verifyLogoutToken(token) {
-  if (!state.client) {
-    throw new Error("OIDC client is not ready.");
-  }
   if (!state.jwks) {
     state.jwks = createRemoteJWKSet(new URL(state.issuer.metadata.jwks_uri));
   }
@@ -104,16 +119,22 @@ async function verifyLogoutToken(token) {
     issuer: state.issuer.metadata.issuer,
     audience: env.OIDC_CLIENT_ID,
     algorithms: [state.client.id_token_signed_response_alg || "RS256"],
-    requiredClaims: ["iat", "jti"],
+    requiredClaims: ["iat", "exp", "jti"],
     clockTolerance: 60
   });
 
-  const events = payload.events;
-  if (!events || typeof events !== "object" || typeof events[BACKCHANNEL_LOGOUT_EVENT] !== "object") {
+  const event = payload.events?.[BACKCHANNEL_LOGOUT_EVENT];
+  if (!event || typeof event !== "object") {
     throw new Error("logout_token has no back-channel logout event.");
   }
   if ("nonce" in payload) {
     throw new Error("logout_token must not contain a nonce.");
+  }
+  if (payload.sid !== undefined && typeof payload.sid !== "string") {
+    throw new Error("logout_token has an invalid sid.");
+  }
+  if (payload.sub !== undefined && typeof payload.sub !== "string") {
+    throw new Error("logout_token has an invalid sub.");
   }
   if (!payload.sid && !payload.sub) {
     throw new Error("logout_token has neither sid nor sub.");
@@ -122,37 +143,24 @@ async function verifyLogoutToken(token) {
   return payload;
 }
 
-// POST /login/oidc/backchannel-logout, called by the provider
-async function backchannelLogout(req, res) {
-  res.set("Cache-Control", "no-store");
-
-  const token = req.body?.logout_token;
-  if (typeof token !== "string" || !token) {
-    return res.status(400).json({ error: "invalid_request", error_description: "Missing logout_token." });
+// ends the kutt sessions of a verified logout token:
+// with a sid that session (and sign-ins of the same sub whose ID token had no sid),
+// with only a sub all sessions of that user
+async function endSessionsOf(claims) {
+  if (claims.sid) {
+    return query.oidcSession.removeBySid(claims.sid, claims.sub);
   }
-
-  let claims;
-  try {
-    claims = await verifyLogoutToken(token);
-  } catch (error) {
-    console.warn("OIDC: rejected back-channel logout: " + error.message);
-    return res.status(400).json({ error: "invalid_request", error_description: "Invalid logout_token." });
-  }
-
-  // with a sid only that session ends, with only a sub all sessions of that user end
-  const match = {};
-  if (claims.sid) match.sid = claims.sid;
-  if (claims.sub) match.sub = claims.sub;
-  await query.oidcSession.remove(match);
-
-  return res.status(200).end();
+  return query.oidcSession.remove({ sub: claims.sub });
 }
 
 module.exports = {
-  backchannelLogout,
   createSession,
+  currentSession,
   endSession,
+  endSessionsOf,
+  isReady,
   isSessionActive,
   sessionsEnabled,
-  setClient
+  setClient,
+  verifyLogoutToken
 };

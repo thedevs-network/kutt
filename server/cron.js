@@ -1,6 +1,6 @@
 const query = require("./queries");
 const utils = require("./utils");
-const oidc = require("./oidc");
+const env = require("./env");
 
 // check and delete links 30 secoonds
 setInterval(function () {
@@ -8,7 +8,7 @@ setInterval(function () {
 }, 30_000);
 
 // delete expired OIDC sessions every hour
-if (oidc.sessionsEnabled) {
+if (env.OIDC_ENABLED) {
   setInterval(function () {
     query.oidcSession.removeExpired().catch(() => {});
   }, 60 * 60_000);

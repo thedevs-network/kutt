@@ -5,7 +5,7 @@ const passport = require("passport");
 const bcrypt = require("bcryptjs");
 
 const query = require("./queries");
-const oidc = require("./oidc");
+const oidc = require("./utils/oidc");
 const env = require("./env");
 const utils = require("./utils")
 

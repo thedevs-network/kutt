@@ -151,12 +151,12 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 
 ### OIDC logout
 
-By default, logging out of Kutt only removes Kutt's own cookie: the user stays logged in at the OIDC provider and in other apps that use it, and logging out somewhere else does not log the user out of Kutt. Two optional settings connect Kutt to the provider's single sign-on session. They follow the OpenID Connect logout specs and work with any provider that implements them (tested with Keycloak).
+By default, logging out of Kutt doesn't end the session at the OIDC provider, and logging out at the provider doesn't log the user out of Kutt. Two optional settings follow the OpenID Connect logout specs (tested with Keycloak):
 
-- `OIDC_LOGOUT_FROM_PROVIDER=true`: the logout button also ends the session at the provider, through the `end_session_endpoint` from the provider's discovery document. Kutt sends the ID token as `id_token_hint`, so the provider does not need to ask the user to confirm. To come back to Kutt afterwards, set `OIDC_POST_LOGOUT_REDIRECT_URI` and allow it at the provider (for example "Valid post logout redirect URIs" in Keycloak).
-- `OIDC_BACKCHANNEL_LOGOUT=true`: when a session ends at the provider (logout in another app, session expired or revoked by an admin), the provider calls Kutt directly and Kutt ends the matching sessions. Set the back-channel logout URL of the client at the provider to `https://yoursite.com/login/oidc/backchannel-logout`. If the provider sends a session ID (`sid`, in Keycloak "Backchannel logout session required"), only the sign-in from that browser ends; otherwise all of the user's OIDC sign-ins end. The provider must be able to reach Kutt.
+- `OIDC_LOGOUT_FROM_PROVIDER`: the logout link also ends the session at the provider, using the `end_session_endpoint` with the ID token as `id_token_hint`. To return to Kutt afterwards, set `OIDC_POST_LOGOUT_REDIRECT_URI` and allow it at the provider. Like Kutt's logout itself, this is a plain link, so a link to `/logout` on another site also logs the user out at the provider.
+- `OIDC_BACKCHANNEL_LOGOUT`: set the client's back-channel logout URL at the provider to `https://yoursite.com/login/oidc/backchannel-logout`. When the provider's session ends, Kutt ends the matching sign-in (by session ID if the provider sends one, otherwise all of the user's OIDC sign-ins).
 
-With either setting enabled, Kutt remembers each OIDC sign-in in the `oidc_sessions` table (session ID and subject from the provider, and the ID token if `OIDC_LOGOUT_FROM_PROVIDER` is enabled) for as long as the sign-in is valid. Logins with email and password and API keys are not affected.
+With either setting enabled, Kutt stores each OIDC sign-in in the `oidc_sessions` table. Sign-ins from before enabling it are covered after the user logs in again.
 
 ## Themes and customizations
 

@@ -7,6 +7,7 @@ const bcrypt = require("bcryptjs");
 const { ROLES } = require("../consts");
 const query = require("../queries");
 const utils = require("../utils");
+const oidcLogout = require("../utils/oidc");
 const redis = require("../redis");
 const mail = require("../mail");
 const env = require("../env");
@@ -59,6 +60,10 @@ function authenticate(type, error, isStrict, redirect) {
       }
 
       if (user) {
+        // keep the OIDC session when a new token is signed for this user, see utils/oidc.js
+        if (type === "jwt") {
+          req.oidcSession = info?.oidc_session;
+        }
         res.locals.isAdmin = utils.isAdmin(user);
         req.user = {
           ...user,
@@ -74,7 +79,9 @@ function authenticate(type, error, isStrict, redirect) {
             utils.deleteCurrentToken(res);
             utils.setToken(res, token);
             if (info.oidc_session) {
-              query.oidcSession.extend(info.oidc_session, addDays(new Date(), 7)).catch(() => {});
+              query.oidcSession.extend(info.oidc_session, addDays(new Date(), 7)).catch(error => {
+                console.error("OIDC: could not extend the session:", error.message);
+              });
             }
           }
         }
@@ -171,7 +178,7 @@ async function verify(req, res, next) {
   );
   
   if (user) {
-    const token = utils.signToken(user);
+    const token = utils.signToken(user, oidcLogout.currentSession(req, user));
     utils.deleteCurrentToken(res);
     utils.setToken(res, token);
     res.locals.token_verified = true;
@@ -353,7 +360,7 @@ async function changeEmail(req, res, next) {
     );
   
     if (user) {
-      const token = utils.signToken(user);
+      const token = utils.signToken(user, oidcLogout.currentSession(req, user));
       utils.deleteCurrentToken(res);
       utils.setToken(res, token);
       res.locals.token_verified = true;
@@ -361,6 +368,31 @@ async function changeEmail(req, res, next) {
     }
   }
   return next();
+}
+
+// POST /login/oidc/backchannel-logout, called by the OIDC provider
+async function backchannelLogout(req, res) {
+  res.set("Cache-Control", "no-store");
+
+  if (!oidcLogout.isReady()) {
+    return res.status(503).json({ error: "temporarily_unavailable" });
+  }
+
+  const token = req.body?.logout_token;
+  if (typeof token !== "string" || !token) {
+    return res.status(400).json({ error: "invalid_request", error_description: "Missing logout_token." });
+  }
+
+  let claims;
+  try {
+    claims = await oidcLogout.verifyLogoutToken(token);
+  } catch (error) {
+    console.warn("OIDC: rejected back-channel logout:", error.message);
+    return res.status(400).json({ error: "invalid_request", error_description: "Invalid logout_token." });
+  }
+
+  await oidcLogout.endSessionsOf(claims);
+  return res.status(200).end();
 }
 
 function featureAccess(features, redirect) {
@@ -385,6 +417,7 @@ function featureAccessPage(features) {
 module.exports = {
   admin,
   apikey,
+  backchannelLogout,
   changeEmail,
   changeEmailRequest,
   changePassword,
