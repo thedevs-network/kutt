@@ -143,8 +143,20 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `OIDC_SCOPE` | OIDC Scope | `openid profile email` | `openid email` | 
 | `OIDC_EMAIL_CLAIM` | Name of the field to get user's email from | `email` | `userEmail` | 
 | `OIDC_BUTTON_TEXT` | OIDC login button text | `Log in with OIDC` | `Log in via Example` | 
+| `OIDC_LOGOUT_FROM_PROVIDER` | Logging out of Kutt also logs the user out at the OIDC provider ([RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)). See [OIDC logout](#oidc-logout). | `false` | `true` | 
+| `OIDC_POST_LOGOUT_REDIRECT_URI` | Where the provider sends the user after logging out. Must be allowed at the provider. If empty, the provider shows its own page. | - | `https://yoursite.com` | 
+| `OIDC_BACKCHANNEL_LOGOUT` | End Kutt sessions when the session at the OIDC provider ends ([Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html)). See [OIDC logout](#oidc-logout). | `false` | `true` | 
 | `REPORT_EMAIL` | The email address that will receive submitted reports | - | `example@yoursite.com` | 
 | `CONTACT_EMAIL` | The support email address to show on the app | - | `example@yoursite.com` | 
+
+### OIDC logout
+
+By default, logging out of Kutt doesn't end the session at the OIDC provider, and logging out at the provider doesn't log the user out of Kutt. Two optional settings follow the OpenID Connect logout specs (tested with Keycloak):
+
+- `OIDC_LOGOUT_FROM_PROVIDER`: the logout link also ends the session at the provider, using the `end_session_endpoint` with the ID token as `id_token_hint`. To return to Kutt afterwards, set `OIDC_POST_LOGOUT_REDIRECT_URI` and allow it at the provider. Like Kutt's logout itself, this is a plain link, so a link to `/logout` on another site also logs the user out at the provider.
+- `OIDC_BACKCHANNEL_LOGOUT`: set the client's back-channel logout URL at the provider to `https://yoursite.com/login/oidc/backchannel-logout`. When the provider's session ends, Kutt ends the matching sign-in (by session ID if the provider sends one, otherwise all of the user's OIDC sign-ins).
+
+With either setting enabled, Kutt stores each OIDC sign-in in the `oidc_sessions` table. Sign-ins from before enabling it are covered after the user logs in again.
 
 ## Themes and customizations
 

@@ -35,13 +35,14 @@ function isAdmin(user) {
   return user.role === ROLES.ADMIN;
 }
 
-function signToken(user) {
+function signToken(user, oidcSession) {
   return JWT.sign(
       {
         iss: "ApiAuth",
         sub: user.id,
         iat: parseInt((new Date().getTime() / 1000).toFixed(0)),
-        exp: parseInt((addDays(new Date(), 7).getTime() / 1000).toFixed(0))
+        exp: parseInt((addDays(new Date(), 7).getTime() / 1000).toFixed(0)),
+        ...(oidcSession ? { oidc_session: oidcSession } : {})
       },
       env.JWT_SECRET
     )

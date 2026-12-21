@@ -34,6 +34,12 @@ router.get(
   asyncHandler(auth.login)
 );
 
+router.post(
+  "/login/oidc/backchannel-logout",
+  auth.featureAccess([env.OIDC_ENABLED, env.OIDC_BACKCHANNEL_LOGOUT]),
+  asyncHandler(auth.backchannelLogout)
+);
+
 router.get(
   "/logout", 
   asyncHandler(renders.logout)
