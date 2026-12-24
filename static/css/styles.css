@@ -2122,7 +2122,7 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
 
 #protected { width: 600px; }
 
-#protected form { width: 100%; margin-top: 1rem; }
+#protected form { width: 100%; }
 #protected form .inputs-wrapper {  width: 100%; display: flex; align-items: flex-end; }
 #protected form label { flex: 0 0 280px; }
 #protected form label input { width: 100%; }
@@ -2130,6 +2130,29 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
 #protected form .spinner { display: none; }
 #protected form.htmx-request svg { display: none; }
 #protected form.htmx-request .spinner { display: block; }
+
+#protected .link-wrapper {
+  display: flex;
+  align-items: center;
+}
+
+#protected .link {
+  cursor: pointer;
+  margin: 0;
+  border-bottom: 2px dotted var(--underline-color);
+  font-weight: 300;
+  font-size: 1.25rem;
+  transition: opacity 0.3s ease-in-out;
+  --keyframe-slidey-offset: -10px;
+  animation: fadein 0.2s ease-in-out, slidey 0.2s ease-in-out;
+}
+
+#protected .link:hover {
+  opacity: 0.8;
+}
+
+#protected .clipboard { width: 25px; height: 25px; margin-right: 0.75rem; }
+#protected .clipboard button { padding: 6px; }
 
 /* TERMS */
 

@@ -1,0 +1,23 @@
+<p>
+  Your link is ready:
+</p>
+<div class="link-wrapper">
+  <div class="clipboard">
+    <button
+      type="button"
+      aria-label="Copy"
+      hx-on:click="handleShortURLCopyLink(this);"
+      data-url="{{target}}"
+    >
+      {{> icons/copy}}
+    </button>
+    {{> icons/check}}
+  </div>
+  <h1
+    class="link"
+    hx-on:click="handleShortURLCopyLink(this);"
+    data-url="{{target}}"
+  >
+    {{target}}
+  </h1>
+</div>

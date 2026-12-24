@@ -574,10 +574,9 @@ async function redirectProtected(req, res) {
 
   // 5. Send target
   if (req.isHTML) {
-    res.setHeader("HX-Redirect", link.target);
-    res.render("partials/protected/form", {
+    res.render("partials/protected/link", {
       id: link.uuid,
-      message: "Redirecting...",
+      target: link.target,
     });
     return;
   }
