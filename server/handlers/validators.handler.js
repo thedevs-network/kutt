@@ -147,6 +147,7 @@ const editLink = [
     .withMessage("Description length must be between 0 and 2040."),
   param("id", "ID is invalid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 36, max: 36 })
 ];
 
@@ -158,12 +159,14 @@ const redirectProtected = [
     .withMessage("Password length must be between 3 and 64."),
   param("id", "ID is invalid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 36, max: 36 })
 ];
 
 const addDomain = [
   body("address", "Domain is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 3, max: 64 })
     .withMessage("Domain length must be between 3 and 64.")
     .trim()
@@ -182,6 +185,7 @@ const addDomain = [
     .withMessage("You can't add this domain."),
   body("homepage")
     .optional({ checkFalsy: true, nullable: true })
+    .isString()
     .customSanitizer(utils.addProtocol)
     .custom(value => utils.urlRegex.test(value) || /^(?!https?|ftp)(\w+:|\/\/)/.test(value))
     .withMessage("Homepage is not valid.")
@@ -190,6 +194,7 @@ const addDomain = [
 const addDomainAdmin = [
   body("address", "Domain is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 3, max: 64 })
     .withMessage("Domain length must be between 3 and 64.")
     .trim()
@@ -208,6 +213,7 @@ const addDomainAdmin = [
     .withMessage("Domain already exists."),
   body("homepage")
     .optional({ checkFalsy: true, nullable: true })
+    .isString()
     .customSanitizer(utils.addProtocol)
     .custom(value => utils.urlRegex.test(value) || /^(?!https?|ftp)(\w+:|\/\/)/.test(value))
     .withMessage("Homepage is not valid."),
@@ -223,6 +229,7 @@ const removeDomain = [
       checkFalsy: true,
       checkNull: true
     })
+    .isString()
     .isLength({ min: 36, max: 36 })
 ];
 
@@ -245,6 +252,7 @@ const deleteLink = [
       checkFalsy: true,
       checkNull: true
     })
+    .isString()
     .isLength({ min: 36, max: 36 })
 ];
 
@@ -254,6 +262,7 @@ const reportLink = [
       checkFalsy: true,
       checkNull: true
     })
+    .isString()
     .customSanitizer(utils.addProtocol)
     .custom(
       value => utils.removeWww(URL.parse(value).host) === env.DEFAULT_DOMAIN
@@ -267,11 +276,13 @@ const banLink = [
       checkFalsy: true,
       checkNull: true
     })
+    .isString()
     .isLength({ min: 36, max: 36 }),
   body("host", '"host" should be a boolean.')
     .optional({
       nullable: true
     })
+    .isString()
     .customSanitizer(sanitizeCheckbox)
     .isBoolean(),
   body("user", '"user" should be a boolean.')
@@ -339,11 +350,13 @@ const banDomain = [
 const createUser = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("email", "Email is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
     .trim()
+    .isString()
     .isLength({ min: 1, max: 255 })
     .withMessage("Email length must be max 255.")
     .isEmail()
@@ -355,6 +368,7 @@ const createUser = [
     .withMessage("User already exists."),
   body("role", "Role is not valid.")
     .optional({ nullable: true, checkFalsy: true })
+    .isString()
     .trim()
     .isIn([ROLES.USER, ROLES.ADMIN]),
   body("verified")
@@ -377,16 +391,19 @@ const getStats = [
       checkFalsy: true,
       checkNull: true
     })
+    .isString()
     .isLength({ min: 36, max: 36 })
 ];
 
 const signup = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("email", "Email is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .trim()
     .isLength({ min: 0, max: 255 })
     .withMessage("Email length must be max 255.")
@@ -395,6 +412,7 @@ const signup = [
 
 const signupEmailTaken = [
   body("email", "Email is not valid.")
+    .isString()
     .custom(async (value, { req }) => {
       const user = await query.user.find({ email: value });
 
@@ -412,10 +430,12 @@ const signupEmailTaken = [
 const login = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("email", "Email is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .trim()
     .isLength({ min: 1, max: 255 })
     .withMessage("Email length must be max 255.")
@@ -425,10 +445,12 @@ const login = [
 const createAdmin = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("email", "Email is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .trim()
     .isLength({ min: 0, max: 255 })
     .withMessage("Email length must be max 255.")
@@ -438,10 +460,12 @@ const createAdmin = [
 const changePassword = [
   body("currentpassword", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("newpassword", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64.")
 ];
@@ -449,10 +473,12 @@ const changePassword = [
 const changeEmail = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("email", "Email address is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .trim()
     .isLength({ min: 1, max: 255 })
     .withMessage("Email length must be max 255.")
@@ -462,6 +488,7 @@ const changeEmail = [
 const resetPassword = [
   body("email", "Email is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .trim()
     .isLength({ min: 0, max: 255 })
     .withMessage("Email length must be max 255.")
@@ -471,12 +498,15 @@ const resetPassword = [
 const newPassword = [
   body("reset_password_token", "Reset password token is invalid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 36, max: 36 }),
   body("new_password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage("Password length must be between 8 and 64."),
   body("repeat_password", "Password is not valid.")
+    .isString()
     .custom((repeat_password, { req }) => {
       return repeat_password === req.body.new_password;
     })
@@ -486,6 +516,7 @@ const newPassword = [
 const deleteUser = [
   body("password", "Password is not valid.")
     .exists({ checkFalsy: true, checkNull: true })
+    .isString()
     .isLength({ min: 8, max: 64 })
     .custom(async (password, { req }) => {
       const isMatch = await bcrypt.compare(password, req.user.password);
