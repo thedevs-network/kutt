@@ -62,6 +62,12 @@ const localAPIKeyOptions = {
 
 passport.use(
   new LocalAPIKeyStrategy(localAPIKeyOptions, async (apikey, done) => {
+    if (
+      typeof apikey !== "string" ||
+	apikey.length !== 40
+    ) {
+      return done(new utils.CustomError("API key is invalid.", 400));
+    }
     try {
       const user = await query.user.find({ apikey });
       if (!user) {
