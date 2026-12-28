@@ -105,9 +105,8 @@ async function create(req, res) {
   if (req.body.domain) {
     domain = await query.domain.find({
       address: domain_address,
-      user_id: req.user.id
     });
-    if (!domain) {
+    if (!domain || domain.user_id !== req.user.id) {
       throw new CustomError("You can't use this domain.", 400);
     }
     domain_id = domain.id;

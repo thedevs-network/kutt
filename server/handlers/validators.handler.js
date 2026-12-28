@@ -521,13 +521,12 @@ const deleteUserByAdmin = [
     .isNumeric()
 ];
 
-async function bannedDomain(domain) {
-  const isBanned = await query.domain.find({
-    address: domain,
-    banned: true
+async function bannedDomain(address) {
+  const domain = await query.domain.find({
+    address,
   });
 
-  if (isBanned) {
+  if (domain.banned) {
     throw new utils.CustomError("Domain is banned.", 400);
   }
 };
