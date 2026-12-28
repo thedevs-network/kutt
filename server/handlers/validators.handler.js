@@ -526,7 +526,7 @@ async function bannedDomain(address) {
     address,
   });
 
-  if (domain.banned) {
+  if (domain?.banned) {
     throw new utils.CustomError("Domain is banned.", 400);
   }
 };
