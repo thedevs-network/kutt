@@ -5,8 +5,8 @@
   "background_color": "#f3f3f3",
   "display": "standalone",
   "description": "Kutt.to is a free and open source URL shortener with custom domains and stats.",
-  "Scope": "/",
-  "start_url": "/",
+  "scope": "./",
+  "start_url": "./",
   "icons": [
     {
       "src": "images/icons/icon-72x72.png",
