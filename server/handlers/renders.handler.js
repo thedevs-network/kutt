@@ -23,6 +23,18 @@ async function login(req, res) {
     res.redirect("/");
     return;
   }
+
+  // skip the login page when OIDC is the only way to log in,
+  // but not right after logging out, so the provider doesn't log the user straight back in
+  if (
+    env.OIDC_ENABLED &&
+    env.OIDC_AUTO_LOGIN &&
+    env.DISALLOW_LOGIN_FORM &&
+    !req.cookies?.logged_out
+  ) {
+    res.redirect("/login/oidc");
+    return;
+  }
   
   res.render("login", {
     title: "Log in or sign up"
@@ -31,6 +43,9 @@ async function login(req, res) {
 
 function logout(req, res) {
   utils.deleteCurrentToken(res);
+  if (env.OIDC_ENABLED && env.OIDC_AUTO_LOGIN && env.DISALLOW_LOGIN_FORM) {
+    utils.setLoggedOut(res);
+  }
   res.render("logout", {
     title: "Logging out.."
   });

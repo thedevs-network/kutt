@@ -56,6 +56,16 @@ function setToken(res, token) {
   });
 }
 
+// short-lived marker so OIDC_AUTO_LOGIN doesn't log the user straight back in after logging out
+function setLoggedOut(res) {
+  res.cookie("logged_out", "1", {
+    maxAge: 1000 * 60, // expire after one minute
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: "Lax"
+  });
+}
+
 function deleteCurrentToken(res) {
   res.clearCookie("token", { httpOnly: true, secure: env.isProd });
 }
@@ -470,6 +480,7 @@ module.exports = {
   registerHandlebarsHelpers,
   removeWww,
   sanitize,
+  setLoggedOut,
   setToken,
   signToken,
   sleep,
