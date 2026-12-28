@@ -84,16 +84,6 @@ const createLink = [
     .isString()
     .withMessage("Domain should be string.")
     .customSanitizer(value => value.toLowerCase())
-    .custom(async (address, { req }) => {
-      const domain = await query.domain.find({
-        address,
-        user_id: req.user.id
-      });
-      req.body.fetched_domain = domain || null;
-
-      if (!domain) return Promise.reject();
-    })
-    .withMessage("You can't use this domain.")
 ];
 
 const editLink = [

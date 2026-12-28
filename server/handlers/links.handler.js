@@ -97,8 +97,21 @@ async function getAdmin(req, res) {
 };
 
 async function create(req, res) {
-  const { reuse, password, customurl, description, target, fetched_domain, expire_in } = req.body;
-  const domain_id = fetched_domain ? fetched_domain.id : null;
+  const { domain: domain_address, reuse, password, customurl, description, target, expire_in } = req.body;
+
+  // validate requested domain
+  let domain = null;
+  let domain_id = null;
+  if (req.body.domain) {
+    domain = await query.domain.find({
+      address: domain_address,
+      user_id: req.user.id
+    });
+    if (!domain) {
+      throw new CustomError("You can't use this domain.", 400);
+    }
+    domain_id = domain.id;
+  }
   
   const targetDomain = utils.removeWww(URL.parse(target).hostname);
   
@@ -144,7 +157,7 @@ async function create(req, res) {
     user_id: req.user && req.user.id
   });
 
-  link.domain = fetched_domain?.address;
+  link.domain = domain?.address;
   
   if (req.isHTML) {
     res.setHeader("HX-Trigger", "reloadMainTable");
