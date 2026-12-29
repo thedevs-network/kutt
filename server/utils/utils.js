@@ -75,6 +75,15 @@ async function generateId(query, domain_id) {
   return address;
 }
 
+function isUniqueViolation(error) {
+  return (
+    error.code === "23505" || // Postgres
+    error.code === "ER_DUP_ENTRY" || // MySQL and MariaDB
+    error.code === "SQLITE_CONSTRAINT_UNIQUE" || // better-sqlite3
+    (error.code === "SQLITE_CONSTRAINT" && error.message.includes("UNIQUE constraint failed")) // sqlite3
+  );
+}
+
 function addProtocol(url) {
   const hasProtocol = /^(\w+:|\/\/)/.test(url);
   return hasProtocol ? url : "http://" + url;
@@ -284,6 +293,7 @@ const sanitize = {
       banned_by_id: undefined,
       domain_id: undefined,
       user_id: undefined,
+      unique_domain_id: undefined,
       uuid: undefined,
       banned: !!link.banned,
       id: link.uuid,
@@ -463,6 +473,7 @@ module.exports = {
   getUseragentBrowser,
   getUseragentOS,
   isAdmin,
+  isUniqueViolation,
   parseBooleanQuery,
   parseDatetime,
   parseTimestamps,
