@@ -28,7 +28,9 @@ const createLink = [
     .custom(value => utils.urlRegex.test(value) || /^(?!https?|ftp|javascript|vbscript)(\w+:|\/\/)/.test(value))
     .withMessage("URL is not valid.")
     .custom(value => utils.removeWww(URL.parse(value).host) !== env.DEFAULT_DOMAIN)
-    .withMessage(`${env.DEFAULT_DOMAIN} URLs are not allowed.`),
+    .withMessage(`${env.DEFAULT_DOMAIN} URLs are not allowed.`)
+    .custom(value => !utils.getOtherAvailableDomains().includes(utils.removeWww(URL.parse(value).host)?.toLowerCase()))
+    .withMessage("URLs of this site's domains are not allowed."),
   body("password")
     .optional({ nullable: true, checkFalsy: true })
     .custom(checkUser)
@@ -97,7 +99,9 @@ const editLink = [
     .custom(value => utils.urlRegex.test(value) || /^(?!https?|ftp|javascript|vbscript)(\w+:|\/\/)/.test(value))
     .withMessage("URL is not valid.")
     .custom(value => utils.removeWww(URL.parse(value).host) !== env.DEFAULT_DOMAIN)
-    .withMessage(`${env.DEFAULT_DOMAIN} URLs are not allowed.`),
+    .withMessage(`${env.DEFAULT_DOMAIN} URLs are not allowed.`)
+    .custom(value => !utils.getOtherAvailableDomains().includes(utils.removeWww(URL.parse(value).host)?.toLowerCase()))
+    .withMessage("URLs of this site's domains are not allowed."),
   body("password")
     .optional({ nullable: true, checkFalsy: true })
     .isString()
@@ -168,6 +172,8 @@ const addDomain = [
     })
     .custom(value => value !== env.DEFAULT_DOMAIN)
     .withMessage("You can't use the default domain.")
+    .custom(value => !utils.getOtherAvailableDomains().includes(value.toLowerCase()))
+    .withMessage("This domain is already available to everyone.")
     .custom(async value => {
       const domain = await query.domain.find({ address: value });
       if (domain?.user_id || domain?.banned) return Promise.reject();
@@ -196,6 +202,8 @@ const addDomainAdmin = [
     })
     .custom(value => value !== env.DEFAULT_DOMAIN)
     .withMessage("You can't add the default domain.")
+    .custom(value => !utils.getOtherAvailableDomains().includes(value.toLowerCase()))
+    .withMessage("This domain is already available to everyone through OTHER_AVAILABLE_DOMAINS.")
     .custom(async value => {
       const domain = await query.domain.find({ address: value });
       if (domain) return Promise.reject();
