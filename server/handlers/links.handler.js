@@ -96,6 +96,14 @@ async function getAdmin(req, res) {
   });
 };
 
+// another request can take the address after it's been checked and before the link is saved
+function throwIfAddressTaken(error, res, field) {
+  if (!utils.isUniqueViolation(error)) return;
+  const message = "Custom URL is already in use.";
+  res.locals.errors = { [field]: message };
+  throw new CustomError(message);
+}
+
 async function create(req, res) {
   const { domain: domain_address, reuse, password, customurl, description, target, expire_in } = req.body;
 
@@ -154,6 +162,9 @@ async function create(req, res) {
     target,
     expire_in,
     user_id: req.user && req.user.id
+  }).catch(error => {
+    if (customurl) throwIfAddressTaken(error, res, "customurl");
+    throw error;
   });
 
   link.domain = domain?.address;
@@ -251,7 +262,10 @@ async function edit(req, res) {
       ...(expire_in && { expire_in }),
       ...((password || password === null) && { password })
     }
-  );
+  ).catch(error => {
+    throwIfAddressTaken(error, res, "address");
+    throw error;
+  });
 
   if (req.isHTML) {
     res.render("partials/links/edit", {
@@ -344,7 +358,10 @@ async function editAdmin(req, res) {
       ...(expire_in && { expire_in }),
       ...((password || password === null) && { password })
     }
-  );
+  ).catch(error => {
+    throwIfAddressTaken(error, res, "address");
+    throw error;
+  });
 
   if (req.isHTML) {
     res.render("partials/admin/links/edit", {
